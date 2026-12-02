@@ -35,7 +35,7 @@ internal fun ensureFirebaseAppInitialized(context: Context): FirebaseApp {
     }
 
     val appContext = context.applicationContext
-    val app = FirebaseApp.initializeApp(appContext)
+    val app = FirebaseApp.initializeApp(appContext) ?: FirebaseApp.getInstance()
     Log.d(TAG, "FirebaseApp initialized (name=${app.name}).")
     return app
 }

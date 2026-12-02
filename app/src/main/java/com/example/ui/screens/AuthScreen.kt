@@ -218,7 +218,7 @@ fun AuthScreen(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Google Sign-In is not configured. Add your Firebase Web API Key to the "default_web_client_id" string in res/values/strings.xml, then restart the app.",
+                                text = "Google Sign-In is not configured. Add your Firebase Web API Key to the \"default_web_client_id\" string in res/values/strings.xml, then restart the app.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f)
