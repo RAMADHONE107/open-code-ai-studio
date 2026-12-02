@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "An AI Playground conversation session with model and parameter configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "title": { "type": "string", "description": "Session display title" },
+        "providerId": { "type": "string", "description": "AI provider identifier" },
+        "modelId": { "type": "string", "description": "Model identifier" },
+        "systemInstruction": { "type": "string", "description": "System prompt instructions" },
+        "temperature": { "type": "number", "description": "Sampling temperature" },
+        "topP": { "type": "number", "description": "Nucleus sampling Top-P" },
+        "topK": { "type": "integer", "description": "Top-K sampling limit" },
+        "maxOutputTokens": { "type": "integer", "description": "Max output tokens" },
+        "jsonMode": { "type": "boolean", "description": "Whether structured JSON mode is enabled" },
+        "functionCallingEnabled": { "type": "boolean", "description": "Whether function calling tools are enabled" },
+        "safetyLevel": { "type": "string", "description": "Safety threshold preset" },
+        "messageCount": { "type": "integer", "description": "Message count in session" },
+        "lastMessagePreview": { "type": "string", "description": "Short preview of latest message" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId", "title", "providerId", "modelId", "systemInstruction",
+        "temperature", "topP", "topK", "maxOutputTokens", "jsonMode",
+        "functionCallingEnabled", "safetyLevel", "messageCount",
+        "lastMessagePreview", "createdAt", "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single message turn inside a ChatSession.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "role": { "type": "string", "enum": ["user", "model", "system", "tool"] },
+        "content": { "type": "string", "description": "Message text or structured output" },
+        "attachmentName": { "type": "string", "description": "Optional attached file name" },
+        "attachmentType": { "type": "string", "description": "Optional attachment MIME or type" },
+        "tokenEstimate": { "type": "integer", "description": "Estimated token count" },
+        "latencyMs": { "type": "integer", "description": "Response latency in milliseconds" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" }
+      },
+      "required": ["userId", "role", "content", "tokenEstimate", "latencyMs", "createdAt"]
+    },
+    "PromptTemplate": {
+      "title": "PromptTemplate",
+      "description": "Saved reusable prompt and system instruction in the Prompt Library.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "title": { "type": "string", "description": "Prompt title" },
+        "category": { "type": "string", "description": "Category group" },
+        "systemInstruction": { "type": "string", "description": "Saved system instructions" },
+        "promptBody": { "type": "string", "description": "Prompt text" },
+        "tags": { "type": "array", "description": "Bounded list of string tags" },
+        "recommendedModel": { "type": "string", "description": "Optional model recommendation" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "title", "category", "systemInstruction", "promptBody", "tags", "recommendedModel", "createdAt", "updatedAt"]
+    },
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "Multi-file Build Studio project metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "name": { "type": "string", "description": "Project name" },
+        "description": { "type": "string", "description": "Project summary" },
+        "framework": { "type": "string", "description": "Target framework stack" },
+        "entryFile": { "type": "string", "description": "Main entry file path" },
+        "fileCount": { "type": "integer", "description": "Number of files in project" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "name", "description", "framework", "entryFile", "fileCount", "createdAt", "updatedAt"]
+    },
+    "ProjectFile": {
+      "title": "ProjectFile",
+      "description": "Source file belonging to a StudioProject.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "path": { "type": "string", "description": "Relative file path in project" },
+        "language": { "type": "string", "description": "Language identifier" },
+        "content": { "type": "string", "description": "File source content" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "path", "language", "content", "createdAt", "updatedAt"]
+    },
+    "AgentConfig": {
+      "title": "AgentConfig",
+      "description": "External coding or autonomous AI agent connection profile (credentials stored locally in encrypted keystore).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "name": { "type": "string", "description": "Agent display name" },
+        "agentType": { "type": "string", "enum": ["OPENCODE", "HERMES", "CUSTOM_HTTP"] },
+        "endpointUrl": { "type": "string", "description": "Base server URL" },
+        "workspacePath": { "type": "string", "description": "Workspace directory or profile" },
+        "modelOverride": { "type": "string", "description": "Optional model override" },
+        "authMode": { "type": "string", "enum": ["NONE", "BEARER", "BASIC"] },
+        "notes": { "type": "string", "description": "Configuration notes" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "name", "agentType", "endpointUrl", "workspacePath", "modelOverride", "authMode", "notes", "createdAt", "updatedAt"]
+    },
+    "AgentSessionRecord": {
+      "title": "AgentSessionRecord",
+      "description": "Tracked session history for OpenCode, Hermes Agent, or Custom Agents.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "agentId": { "type": "string", "description": "Reference to AgentConfig document ID" },
+        "agentType": { "type": "string", "enum": ["OPENCODE", "HERMES", "CUSTOM_HTTP"] },
+        "externalSessionId": { "type": "string", "description": "Remote session ID returned by agent server" },
+        "title": { "type": "string", "description": "Task or session title" },
+        "status": { "type": "string", "enum": ["ACTIVE", "IDLE", "COMPLETED", "ERROR"] },
+        "lastSummary": { "type": "string", "description": "Latest agent activity summary" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "agentId", "agentType", "externalSessionId", "title", "status", "lastSummary", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "ChatSession" },
+      "description": "User's AI Playground conversation sessions"
+    },
+    "/users/{userId}/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "ChatMessage" },
+      "description": "Messages inside an AI Playground conversation"
+    },
+    "/users/{userId}/prompts/{promptId}": {
+      "schema": { "$ref": "PromptTemplate" },
+      "description": "User's Prompt Library templates"
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "StudioProject" },
+      "description": "User's Build Studio projects"
+    },
+    "/users/{userId}/projects/{projectId}/files/{fileId}": {
+      "schema": { "$ref": "ProjectFile" },
+      "description": "Source files inside a Build Studio project"
+    },
+    "/users/{userId}/agents/{agentId}": {
+      "schema": { "$ref": "AgentConfig" },
+      "description": "Configured external AI agents (OpenCode, Hermes, Custom)"
+    },
+    "/users/{userId}/agentSessions/{sessionId}": {
+      "schema": { "$ref": "AgentSessionRecord" },
+      "description": "Tracked execution sessions for external AI agents"
+    }
+  }
+}

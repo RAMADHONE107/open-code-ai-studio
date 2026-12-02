@@ -1,0 +1,6 @@
+{
+  "name": "Open Code Studio",
+  "description": "Your Open Source AI Development Workspace featuring multi-provider AI Playground, OpenCode and Hermes Agent integration, Build Studio, and Prompt Library.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

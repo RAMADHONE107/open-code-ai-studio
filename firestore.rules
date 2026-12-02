@@ -1,0 +1,307 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidSafetyLevel(level) {
+      return level in ['BLOCK_NONE', 'BLOCK_ONLY_HIGH', 'BLOCK_MEDIUM_AND_ABOVE', 'BLOCK_LOW_AND_ABOVE'];
+    }
+
+    function isValidAgentType(agentType) {
+      return agentType in ['OPENCODE', 'HERMES', 'CUSTOM_HTTP'];
+    }
+
+    function isValidAuthMode(authMode) {
+      return authMode in ['NONE', 'BEARER', 'BASIC'];
+    }
+
+    function isValidSessionStatus(status) {
+      return status in ['ACTIVE', 'IDLE', 'COMPLETED', 'ERROR'];
+    }
+
+    function isValidChatSession(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.providerId is string && data.providerId.size() >= 1 && data.providerId.size() <= 64 &&
+             data.modelId is string && data.modelId.size() >= 1 && data.modelId.size() <= 120 &&
+             data.systemInstruction is string && data.systemInstruction.size() <= 8000 &&
+             data.temperature is number && data.temperature >= 0.0 && data.temperature <= 2.0 &&
+             data.topP is number && data.topP >= 0.0 && data.topP <= 1.0 &&
+             data.topK is int && data.topK >= 1 && data.topK <= 100 &&
+             data.maxOutputTokens is int && data.maxOutputTokens >= 64 && data.maxOutputTokens <= 65536 &&
+             data.jsonMode is bool &&
+             data.functionCallingEnabled is bool &&
+             isValidSafetyLevel(data.safetyLevel) &&
+             data.messageCount is int && data.messageCount >= 0 &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId == userId &&
+             data.role in ['user', 'model', 'system', 'tool'] &&
+             data.content is string && data.content.size() <= 100000 &&
+             (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 200)) &&
+             (!('attachmentType' in data) || (data.attachmentType is string && data.attachmentType.size() <= 80)) &&
+             data.tokenEstimate is int && data.tokenEstimate >= 0 &&
+             data.latencyMs is int && data.latencyMs >= 0;
+    }
+
+    function isValidPromptTemplate(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.systemInstruction is string && data.systemInstruction.size() <= 8000 &&
+             data.promptBody is string && data.promptBody.size() >= 1 && data.promptBody.size() <= 20000 &&
+             data.tags is list && data.tags.size() <= 10 &&
+             (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 40)) &&
+             data.recommendedModel is string && data.recommendedModel.size() <= 120;
+    }
+
+    function isValidStudioProject(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.framework is string && data.framework.size() >= 1 && data.framework.size() <= 60 &&
+             data.entryFile is string && data.entryFile.size() >= 1 && data.entryFile.size() <= 160 &&
+             data.fileCount is int && data.fileCount >= 0 && data.fileCount <= 500;
+    }
+
+    function isValidProjectFile(data, userId) {
+      return data.userId == userId &&
+             data.path is string && data.path.size() >= 1 && data.path.size() <= 240 &&
+             data.language is string && data.language.size() >= 1 && data.language.size() <= 40 &&
+             data.content is string && data.content.size() <= 200000;
+    }
+
+    function isValidAgentConfig(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             isValidAgentType(data.agentType) &&
+             data.endpointUrl is string && data.endpointUrl.size() >= 1 && data.endpointUrl.size() <= 500 &&
+             data.workspacePath is string && data.workspacePath.size() <= 300 &&
+             data.modelOverride is string && data.modelOverride.size() <= 120 &&
+             isValidAuthMode(data.authMode) &&
+             data.notes is string && data.notes.size() <= 1000;
+    }
+
+    function isValidAgentSessionRecord(data, userId) {
+      return data.userId == userId &&
+             data.agentId is string && isValidId(data.agentId) &&
+             isValidAgentType(data.agentType) &&
+             data.externalSessionId is string && data.externalSessionId.size() <= 200 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             isValidSessionStatus(data.status) &&
+             data.lastSummary is string && data.lastSummary.size() <= 2000;
+    }
+
+    match /users/{userId}/chats/{chatId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(chatId);
+
+      allow create: if isOwner(userId) && isValidId(chatId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'providerId', 'modelId', 'systemInstruction',
+                         'temperature', 'topP', 'topK', 'maxOutputTokens', 'jsonMode',
+                         'functionCallingEnabled', 'safetyLevel', 'messageCount',
+                         'lastMessagePreview', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'providerId', 'modelId', 'systemInstruction',
+                         'temperature', 'topP', 'topK', 'maxOutputTokens', 'jsonMode',
+                         'functionCallingEnabled', 'safetyLevel', 'messageCount',
+                         'lastMessagePreview', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidChatSession(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(chatId) &&
+                       isValidChatSession(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'providerId', 'modelId', 'systemInstruction',
+                         'temperature', 'topP', 'topK', 'maxOutputTokens', 'jsonMode',
+                         'functionCallingEnabled', 'safetyLevel', 'messageCount',
+                         'lastMessagePreview', 'updatedAt'
+                       ]);
+
+      match /messages/{messageId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(chatId) && isValidId(messageId);
+
+        allow create: if isOwner(userId) && isValidId(chatId) && isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'role', 'content', 'tokenEstimate', 'latencyMs', 'createdAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'role', 'content', 'attachmentName', 'attachmentType',
+                           'tokenEstimate', 'latencyMs', 'createdAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidChatMessage(incoming(), userId);
+
+        allow update: if false;
+      }
+    }
+
+    match /users/{userId}/prompts/{promptId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(promptId);
+
+      allow create: if isOwner(userId) && isValidId(promptId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'category', 'systemInstruction',
+                         'promptBody', 'tags', 'recommendedModel', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'category', 'systemInstruction',
+                         'promptBody', 'tags', 'recommendedModel', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidPromptTemplate(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(promptId) &&
+                       isValidPromptTemplate(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'category', 'systemInstruction',
+                         'promptBody', 'tags', 'recommendedModel', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(projectId);
+
+      allow create: if isOwner(userId) && isValidId(projectId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'description', 'framework',
+                         'entryFile', 'fileCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'description', 'framework',
+                         'entryFile', 'fileCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidStudioProject(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(projectId) &&
+                       isValidStudioProject(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'description', 'framework', 'entryFile', 'fileCount', 'updatedAt'
+                       ]);
+
+      match /files/{fileId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(projectId) && isValidId(fileId);
+
+        allow create: if isOwner(userId) && isValidId(projectId) && isValidId(fileId) &&
+                         incoming().keys().hasAll(['userId', 'path', 'language', 'content', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'path', 'language', 'content', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidProjectFile(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(projectId) && isValidId(fileId) &&
+                         isValidProjectFile(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'path', 'language', 'content', 'updatedAt'
+                         ]);
+      }
+    }
+
+    match /users/{userId}/agents/{agentId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(agentId);
+
+      allow create: if isOwner(userId) && isValidId(agentId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'agentType', 'endpointUrl',
+                         'workspacePath', 'modelOverride', 'authMode', 'notes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'agentType', 'endpointUrl',
+                         'workspacePath', 'modelOverride', 'authMode', 'notes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidAgentConfig(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(agentId) &&
+                       isValidAgentConfig(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'agentType', 'endpointUrl', 'workspacePath',
+                         'modelOverride', 'authMode', 'notes', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId}/agentSessions/{sessionId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(sessionId);
+
+      allow create: if isOwner(userId) && isValidId(sessionId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'agentId', 'agentType', 'externalSessionId',
+                         'title', 'status', 'lastSummary', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'agentId', 'agentType', 'externalSessionId',
+                         'title', 'status', 'lastSummary', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidAgentSessionRecord(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(sessionId) &&
+                       isValidAgentSessionRecord(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'externalSessionId', 'title', 'status', 'lastSummary', 'updatedAt'
+                       ]);
+    }
+  }
+}

@@ -1,0 +1,22 @@
+services:
+  studio-workspace:
+    build: .
+    container_name: open-code-studio-dev
+    volumes:
+      - .:/workspace
+    environment:
+      - OPENCODE_SERVER_URL=http://host.docker.internal:4096
+      - HERMES_API_URL=http://host.docker.internal:8000
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+
+  # Optional local Ollama container for offline open-weight model inference
+  ollama:
+    image: ollama/ollama:latest
+    container_name: open-code-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  ollama_data:
