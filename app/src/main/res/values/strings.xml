@@ -1,6 +1,8 @@
 <resources>
-    <string name="app_name">Open Code</string>
+    <string name="app_name">Open Code Studio</string>
     <string name="studio_tagline">Your Open Source AI Development Workspace</string>
     <string name="sign_in_with_google">Sign in with Google</string>
     <string name="cd_studio_hero">Open Code Studio futuristic workspace illustration</string>
+    <!-- Replace with the OAuth Web client ID from your Firebase project to enable Google Sign-In. -->
+    <string name="default_web_client_id" translatable="false">NOT_CONFIGURED.apps.googleusercontent.com</string>
 </resources>
