@@ -16,11 +16,33 @@ private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
+/**
+ * Ensures the default FirebaseApp is initialized exactly once.
+ *
+ * This is the single point of truth for Firebase app availability. It is safe to call
+ * repeatedly: if the default app is already initialized (e.g. by a previous call, or by a
+ * FirebaseInitProvider merged from google-services.json), the cached instance is returned
+ * instead of throwing. If initialization fails (e.g. because google-services.json is missing),
+ * the exception is surfaced in the history but never propagated past this function.
+ *
+ * Uses the application context so the app is initialised from the persistent application
+ * environment rather than a per-Activity context.
+ */
+internal fun ensureFirebaseAppInitialized(context: Context): FirebaseApp {
+    // Fast path: the default app is already initialised.
+    if (!FirebaseApp.getApps(context).isEmpty()) {
+        return FirebaseApp.getInstance()
+    }
+
+    val appContext = context.applicationContext
+    val app = FirebaseApp.initializeApp(appContext)
+    Log.d(TAG, "FirebaseApp initialized (name=${app.name}).")
+    return app
+}
+
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
-        if (FirebaseApp.getApps(context).isEmpty()) {
-            FirebaseApp.initializeApp(context)
-        }
+        ensureFirebaseAppInitialized(context)
 
         if (BuildConfig.DEBUG) {
             val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
@@ -30,7 +52,8 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     "$DEBUG_STORE_PREFIX$persistenceKey",
                     Context.MODE_PRIVATE
                 )
-                // Synchronous commit() ensures the debug secret is persisted before DebugAppCheckProviderFactory reads it
+                // Synchronous commit() ensures the debug secret is persisted before
+                // DebugAppCheckProviderFactory reads it.
                 prefs.edit()
                     .putString(DEBUG_SECRET_KEY, debugToken)
                     .commit()
@@ -44,7 +67,11 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             )
             Log.d(TAG, "DebugAppCheckProviderFactory installed.")
         } else {
-            val resId = context.resources.getIdentifier(RECAPTCHA_SITE_KEY_RES, "string", context.packageName)
+            val resId = context.resources.getIdentifier(
+                RECAPTCHA_SITE_KEY_RES,
+                "string",
+                context.packageName
+            )
             if (resId != 0) {
                 val siteKey = context.getString(resId)
                 if (siteKey.isNotBlank()) {
@@ -60,6 +87,6 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             }
         }
     } catch (e: Exception) {
-        Log.e(TAG, "Failed to initialize Firebase App Check", e)
+        Log.e(TAG, "Failed to initialize Firebase App / App Check", e)
     }
 }

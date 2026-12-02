@@ -92,6 +92,12 @@ fun onGoogleSignInClicked(
         onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
         return
     }
+    // Template placeholder: the app must not attempt sign-in with a dummy client ID.
+    val placeholderGoogleWebClientId = "NOT_CONFIGURED.apps.googleusercontent.com"
+    if (clientId == placeholderGoogleWebClientId) {
+        onAuthError("Google Sign-In is not configured. Set 'default_web_client_id' in res/values/strings.xml to your Firebase Web API Key, then restart the app.")
+        return
+    }
     val activity = context as? Activity
     if (activity == null) {
         onAuthError("Sign-in requires an Activity context.")

@@ -62,7 +62,8 @@ import com.example.ui.theme.StudioViolet
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    isGoogleConfigured: Boolean
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -193,6 +194,39 @@ fun AuthScreen(
                     }
                 }
 
+                if (!isGoogleConfigured) {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = ElectricBlue.copy(alpha = 0.12f)
+                        ),
+                        border = BorderStroke(1.dp, ElectricBlue.copy(alpha = 0.5f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Lock,
+                                contentDescription = null,
+                                tint = ElectricBlue,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Google Sign-In is not configured. Add your Firebase Web API Key to the "default_web_client_id" string in res/values/strings.xml, then restart the app.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
                 Button(
                     onClick = {
                         isLoading = true
@@ -214,7 +248,7 @@ fun AuthScreen(
                             }
                         )
                     },
-                    enabled = !isLoading,
+                    enabled = !isLoading && isGoogleConfigured,
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,

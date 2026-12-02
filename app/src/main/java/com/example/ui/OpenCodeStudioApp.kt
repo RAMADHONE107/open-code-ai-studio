@@ -108,6 +108,11 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
+import android.util.Log
+
+private const val DEFAULT_WEB_CLIENT_ID_PLACEHOLDER =
+    "NOT_CONFIGURED.apps.googleusercontent.com"
+
 @Composable
 fun OpenCodeStudioRoot() {
     val context = LocalContext.current
@@ -115,17 +120,28 @@ fun OpenCodeStudioRoot() {
     val preferences = remember(context) { StudioPreferences(context) }
     val userSettings by preferences.settingsFlow.collectAsStateWithLifecycle(initialValue = com.example.data.StudioUserSettings())
 
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    var currentUser by remember { mutableStateOf<FirebaseUser?>(null) }
 
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
             currentUser = auth.currentUser
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+        try {
+            Firebase.auth.addAuthStateListener(listener)
+        } catch (e: Exception) {
+            Log.w("OpenCodeStudio", "Could not add AuthStateListener: ${e.message}", e)
+        }
+        onDispose {
+            try { Firebase.auth.removeAuthStateListener(listener) } catch (_: Exception) {}
+        }
     }
 
     LaunchedEffect(Unit) {
+        try {
+            currentUser = Firebase.auth.currentUser
+        } catch (e: Exception) {
+            Log.w("OpenCodeStudio", "Could not read FirebaseAuth.currentUser: ${e.message}", e)
+        }
         if (currentUser == null) {
             val credentialManager = CredentialManager.create(context)
             attemptAutoSignIn(
@@ -138,11 +154,21 @@ fun OpenCodeStudioRoot() {
         }
     }
 
+    val defaultWebClientId = remember(context) {
+        try {
+            context.getString(R.string.default_web_client_id)
+        } catch (_: Exception) {
+            DEFAULT_WEB_CLIENT_ID_PLACEHOLDER
+        }
+    }
+    val isGoogleConfigured = defaultWebClientId != DEFAULT_WEB_CLIENT_ID_PLACEHOLDER
+
     OpenCodeStudioTheme(darkTheme = userSettings.darkTheme) {
         val user = currentUser
         if (user == null) {
             AuthScreen(
-                onAuthSuccess = { currentUser = Firebase.auth.currentUser }
+                onAuthSuccess = { currentUser = Firebase.auth.currentUser },
+                isGoogleConfigured = isGoogleConfigured
             )
         } else {
             key(user.uid) {
