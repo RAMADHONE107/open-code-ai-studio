@@ -136,6 +136,15 @@ fun OpenCodeStudioRoot() {
         }
     }
 
+    val defaultWebClientId = remember(context) {
+        try {
+            context.getString(R.string.default_web_client_id)
+        } catch (_: Exception) {
+            DEFAULT_WEB_CLIENT_ID_PLACEHOLDER
+        }
+    }
+    val isGoogleConfigured = defaultWebClientId != DEFAULT_WEB_CLIENT_ID_PLACEHOLDER
+
     LaunchedEffect(Unit) {
         try {
             currentUser = Firebase.auth.currentUser
@@ -154,14 +163,6 @@ fun OpenCodeStudioRoot() {
         }
     }
 
-    val defaultWebClientId = remember(context) {
-        try {
-            context.getString(R.string.default_web_client_id)
-        } catch (_: Exception) {
-            DEFAULT_WEB_CLIENT_ID_PLACEHOLDER
-        }
-    }
-    val isGoogleConfigured = defaultWebClientId != DEFAULT_WEB_CLIENT_ID_PLACEHOLDER
 
     OpenCodeStudioTheme(darkTheme = userSettings.darkTheme) {
         val user = currentUser
