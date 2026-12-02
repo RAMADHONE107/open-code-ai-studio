@@ -142,7 +142,7 @@ fun OpenCodeStudioRoot() {
         } catch (e: Exception) {
             Log.w("OpenCodeStudio", "Could not read FirebaseAuth.currentUser: ${e.message}", e)
         }
-        if (currentUser == null) {
+        if (currentUser == null && isGoogleConfigured) {
             val credentialManager = CredentialManager.create(context)
             attemptAutoSignIn(
                 context = context,
